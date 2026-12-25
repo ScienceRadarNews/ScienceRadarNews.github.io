@@ -68,6 +68,13 @@ def subscriber(d, out):
     end = "The full magazine, with all stories and their sources, is attached as a PDF."
     fine = "Summaries are written with an AI (artificial intelligence) assistant from the sources named in the magazine and approved by a human editor. General information only, not medical, legal or investment advice."
     h.append(f'{big}<p><b>{end}</b></p><p style="font-size:12px;color:#5B6B82;">{fine}</p></div>'); t += ["", end, "", fine]
+    # the same edition for Kit (the email service for subscribers): pictures come from the website, and the PDF is a link
+    kit = "".join(h).replace(end, "The full magazine, with all stories and their sources, is a free PDF.").replace("cid:att0", f"{SITE}/img/edition-{d['edition']}.png")
+    for i, s in enumerate(d["top"], 1):
+        kit = kit.replace(f'"cid:att{i}"', f'"{SITE}/img/{s["id"].lower()}.{"jpg" if s.get("photo") else "png"}"')
+    kit = kit.replace("is a free PDF.</b></p>", "is a free PDF.</b></p>" + f'<p style="text-align:center;">{btn(SITE + "/editions/" + str(d["edition"]) + "/science-radar-" + str(d["edition"]) + ".pdf", "Read the magazine (PDF)", "#FFB547", 18)}</p>')
+    if "cid:" in kit: sys.exit("kit.html still holds an attached picture")
+    open(os.path.join(out, "kit.html"), "w", encoding="utf-8").write(kit)
     for n, x in (("subscriber.html", "".join(h)), ("subscriber.txt", "\n".join(t)), ("subscriber_pics.txt", "\n".join(pics))):
         open(os.path.join(out, n), "w", encoding="utf-8").write(x)
 
