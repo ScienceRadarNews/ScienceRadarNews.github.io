@@ -88,6 +88,16 @@ def proof(path, out):
         elif s.get("svg"):
             f = os.path.join(pages, s["id"] + "_svg.png"); cairosvg.svg2png(bytestring=s["svg"].encode(), write_to=f, output_width=1200); pics.append(f)
     if pics: sheet(pics, os.path.join(out, "look_pictures.png"), 2, 600)
+    send = "/mnt/user-data/outputs/send"               # emails can only attach files from the outputs folder
+    try:
+        shutil.rmtree(send, ignore_errors=True); os.makedirs(send)
+        names = open(os.path.join(out, "subscriber_pics.txt"), encoding="utf-8").read().split("\n")
+        for f in names + [os.path.join(out, "edition.pdf")]: shutil.copy(f, send)
+        new = "\n".join(os.path.join(send, os.path.basename(f)) for f in names)
+        open(os.path.join(out, "subscriber_pics.txt"), "w", encoding="utf-8").write(new)
+        print("EMAIL ATTACHMENTS: use only the files in", send, "(pictures in the order of subscriber_pics.txt, then edition.pdf). Files elsewhere are refused.")
+    except OSError as e:
+        print("could not fill", send, "-", e)
     print("LOOK AT", out + "/look_pages.png and look_pictures.png"); print("PROBLEMS: " + "; ".join(bad) if bad else "no problems found")
     return bool(bad)
 
