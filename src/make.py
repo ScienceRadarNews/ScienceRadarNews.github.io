@@ -45,9 +45,37 @@ def check(d):
     return bad
 
 
+def subscriber(d, out):
+    """The subscriber's email: subscriber.html, subscriber.txt, subscriber_pics.txt (attachment order, all inline).
+    No clickable links on purpose: the mail tool turns them into Google redirect links with a warning page. The address stands there
+    in plain letters (mail programs make it tappable themselves) and the PDF has all the direct links."""
+    from radar import FIELDS, nth, E
+    par = lambda t: "".join(f'<p style="margin:0 0 10px 0;">{E(x)}</p>' for x in t.split("\n") if x.strip())
+    name, web = f"{nth(int(d['edition']))} edition", "scienceradarnews.github.io"
+    site = f'<div style="background-color:#E8F1FF;color:#0B1E3B;text-align:center;border:3px solid #FFB547;border-radius:12px;padding:20px 10px;margin:22px 0;"><div style="font-size:17px;">Read every story on our website:</div><div style="font-size:24px;font-weight:bold;padding-top:8px;">{web}</div></div>'
+    h = [f'<div style="max-width:640px;font-family:Arial,Helvetica,sans-serif;color:#1B2A41;font-size:17px;line-height:1.5;"><img src="cid:att0" alt="Science Radar, {name}" style="display:block;width:100%;height:auto;"><p>{E(d["big_picture"])}</p>{site}']
+    t, pics = [f"SCIENCE RADAR, {name}, {d['date']}", "", d["big_picture"], "", "Read every story on our website: " + web], [os.path.join(out, "masthead.png")]
+    for s in d["top"]:
+        pics.append(os.path.join(out, f"story_{s['id']}.png"))
+        cap = f'<div style="font-size:12px;color:#5B6B82;">{E(s["caption"])}. Photo: {E(s["credit"])}</div>' if s.get("photo") else ""
+        h.append(f'<img src="cid:att{len(pics) - 1}" alt="{E(s.get("caption") or s.get("alt") or s["title"])}" style="display:block;width:100%;height:auto;margin-top:26px;">{cap}<p style="font-size:21px;line-height:1.3;color:#0B1E3B;margin:12px 0 4px 0;"><b>{E(s["title"])}</b></p>{par(s["what"])}<p style="margin:0;"><b>Why it matters:</b> {E(s["why"])}</p>')
+        t += ["", s["title"].upper(), s["what"], "Why it matters: " + s["why"]]
+    if d.get("following"):
+        h.append('<p style="font-size:21px;color:#0B1E3B;margin:30px 0 4px 0;"><b>Stories we follow</b></p>' + "".join(f'<p style="margin:0 0 8px 0;"><b>{E(x["title"])}:</b> {E(x["update"])}</p>' for x in d["following"]))
+        t += ["", "STORIES WE FOLLOW"] + [f"{x['title']}: {x['update']}" for x in d["following"]]
+    h.append('<p style="font-size:21px;color:#0B1E3B;margin:30px 0 4px 0;"><b>Also in this edition</b></p><ul style="margin:0;padding-left:22px;">' + "".join(f"<li>{E(s['title'])}</li>" for s in d["also"]) + "</ul>")
+    t += ["", "ALSO IN THIS EDITION"] + ["- " + s["title"] for s in d["also"]]
+    end = "The full magazine, with all stories and their sources, is attached as a PDF."
+    fine = "Summaries are written with an AI (artificial intelligence) assistant from the sources named in the magazine and approved by a human editor. General information only, not medical, legal or investment advice."
+    h.append(f'{site}<p><b>{end}</b></p><p style="font-size:12px;color:#5B6B82;">{fine}</p></div>'); t += ["", end, "", fine]
+    for n, x in (("subscriber.html", "".join(h)), ("subscriber.txt", "\n".join(t)), ("subscriber_pics.txt", "\n".join(pics))):
+        open(os.path.join(out, n), "w", encoding="utf-8").write(x)
+
+
 def proof(path, out):
     d = json.load(open(path, encoding="utf-8")); bad = check(d)
     subprocess.run([sys.executable, "radar.py", path, out], check=True)
+    subscriber(d, out)
     pages = os.path.join(out, "pages"); shutil.rmtree(pages, ignore_errors=True); os.makedirs(pages)
     subprocess.run(["pdftoppm", "-r", "45", "-png", os.path.join(out, "edition.pdf"), os.path.join(pages, "p")], check=True)
     sheet(sorted(glob.glob(pages + "/*.png")), os.path.join(out, "look_pages.png"), 6, 330)
