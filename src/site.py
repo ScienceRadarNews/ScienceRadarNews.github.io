@@ -2,7 +2,7 @@
 import datetime, json, os, re, shutil, sys, glob
 from email.utils import format_datetime
 import cairosvg
-from radar import FIELDS, SURE, art, masthead, nth, E
+from radar import slug, FIELDS, SURE, art, masthead, nth, E
 SITE = "https://scienceradarnews.github.io"
 OUT = sys.argv[1]
 GUM = "https://strikeiq.gumroad.com/l/science-radar"
@@ -15,10 +15,6 @@ main{max-width:960px;margin:auto;padding:22px 18px 40px}.read{max-width:700px}h1
 .lead{font-size:19px}.small{font-size:14px;color:var(--grey)}.hero{border-radius:12px;width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.card div{padding:14px 16px 16px}.card h3 a{color:var(--head);text-decoration:none}.card h3 a:hover{text-decoration:underline}.card p{margin:6px 0 0;font-size:16px}
 .chip{display:inline-block;color:#fff;font-size:13px;font-weight:bold;padding:3px 11px;border-radius:11px}.why{background:var(--card);border-left:5px solid #FFB547;padding:14px 18px;margin:20px 0}.why p{margin:4px 0 0}.bar{display:flex;gap:4px;margin:6px 0 8px}.bar i{flex:1;height:9px;background:var(--line);border-radius:4px}.bar i.on{background:#19B9A9}
 .btn{display:inline-block;background:#FFB547;color:#0B1E3B;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:24px;margin:6px 10px 6px 0}.nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:30px}footer{border-top:1px solid var(--line);max-width:960px;margin:auto;padding:20px 18px 40px}"""
-
-
-def slug(t):
-    return re.sub(r"[^a-z0-9]+", "-", t.lower().replace("'", "")).strip("-")[:60].strip("-")
 
 
 def put(path, text):

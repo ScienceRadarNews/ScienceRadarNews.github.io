@@ -1,7 +1,7 @@
 # radar.py - lays out one edition of SCIENCE RADAR. Usage: python3 radar.py edition.json outfolder
 # Writes: email.html (pictures as cid:attN), images.txt (the pictures in attachment order), email.txt (plain text), public.html (shareable
 # copy: pictures inside, nothing personal in it), edition.pdf (the same as a magazine). Needs: pip install cairosvg. All pictures are original drawings made here.
-import base64, html, json, math, os, random, shutil, subprocess, sys
+import base64, html, json, math, os, random, re, shutil, subprocess, sys
 import cairosvg
 from io import BytesIO
 from PIL import Image
@@ -97,6 +97,17 @@ def nth(n):
     return f"{n}" + ("th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
 
 
+SITE = "https://scienceradarnews.github.io"
+
+
+def slug(t):
+    return re.sub(r"[^a-z0-9]+", "-", t.lower().replace("'", "")).strip("-")[:60].strip("-")
+
+
+def page_of(s):                                   # the story's own page on the website
+    return f"{SITE}/stories/{s['id'].lower()}-{slug(s['title'])}/"
+
+
 def E(x):
     return html.escape(str(x or ""), quote=True)
 
@@ -125,13 +136,14 @@ def build(d, out):
     num = lambda i: f'<span style="{F}font-size:12px;font-weight:bold;color:{GREY};">&nbsp; {E(i)}</span>'
     head = lambda t, s="": f'<tr class="pg"><td style="padding:30px 28px 6px 28px;"><div style="{F}font-size:22px;font-weight:bold;color:{NAVY};border-bottom:3px solid {TEAL};padding-bottom:6px;">{E(t)}</div>' + (f'<div style="{F}font-size:14px;color:{GREY};padding-top:6px;">{E(s)}</div>' if s else "") + "</td></tr>"
     row = lambda x, p="10px 28px": f'<tr><td style="padding:{p};">{x}</td></tr>'
-    link = lambda s: f'<a href="{E(s["url"])}" style="{F}font-size:14px;color:#1257B0;">Read more: {E(s["source"])}</a>'
+    btn = lambda u, t, bg, fg, size=15: f'<a href="{E(u)}" style="{F}display:inline-block;font-size:{size}px;font-weight:bold;color:{fg};background-color:{bg};text-decoration:none;padding:8px 16px;border-radius:18px;margin:2px 8px 2px 0;">{E(t)}</a>'
+    link = lambda s: btn(s["url"], "Source: " + s["source"], "#DCE9FF", "#0B3F8F") + btn(page_of(s), "On our website", "#FFE3B3", NAVY)
     B, T = [], [f"SCIENCE RADAR - {ed}", d["date"], "", "THE BIG PICTURE", d["big_picture"], "", "TOP STORIES"]
     B.append(f'<tr><td>{pic("masthead", masthead(ed, d["date"]), "Science Radar, " + ed)}</td></tr>')
     B.append(row(f'<div style="{F}font-size:13px;font-weight:bold;color:{TEAL};padding-bottom:6px;">THE BIG PICTURE</div>' + paras(d["big_picture"], P.replace("16px", "18px")), "26px 28px 4px 28px"))
     B.append(row('<div style="font-size:13px;font-weight:bold;color:' + TEAL + ';padding-bottom:4px;">IN THIS EDITION</div>' + "".join(
-        f'<div style="font-size:16px;line-height:1.4;color:{INK};padding:7px 0;border-bottom:1px solid #D9E1EC;"><b style="color:{FIELDS.get(s["field"], FIELDS["odd"])[1]};">{E(s["id"])}</b>&nbsp; {E(s["title"])}</div>' for s in d["top"])
-        + f'<div style="font-size:14px;color:{GREY};padding-top:8px;">Plus {len(d["also"])} short stories from across science and technology</div>', "14px 28px 6px 28px"))
+        f'<div style="font-size:16px;line-height:1.4;color:{INK};padding:7px 0;border-bottom:1px solid #D9E1EC;"><b style="color:{FIELDS.get(s["field"], FIELDS["odd"])[1]};">{E(s["id"])}</b>&nbsp; <a href="{page_of(s)}" style="color:#0B3F8F;">{E(s["title"])}</a></div>' for s in d["top"])
+        + f'<div style="font-size:14px;color:{GREY};padding-top:8px;">Plus {len(d["also"])} short stories from across science and technology</div><div style="text-align:center;padding-top:26px;">{btn(SITE, "Visit our website: scienceradarnews.github.io", AMBER, NAVY, 20)}</div>', "14px 28px 6px 28px"))
     B.append(head("Top stories"))
     for s in d["top"]:
         im = pic("story_" + s["id"], s.get("svg") or art(s["field"]), "Photo: " + s["caption"] if s.get("photo") else s.get("alt") or "Drawing: " + FIELDS.get(s["field"], FIELDS["odd"])[0], photo=s.get("photo"))
@@ -173,7 +185,7 @@ def build(d, out):
     wrap = lambda body: f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Science Radar, {ed}</title><style>@page{{size:letter;margin:.35in}}@media print{{body,body>table{{background-color:#fff!important}}tr{{break-inside:avoid}}body>table{{zoom:.9}}tr.pg{{break-before:page}}}}</style></head><body style="margin:0;padding:0;background-color:#E4EAF2;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#E4EAF2;"><tr><td align="center" style="padding:16px 6px;"><table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;">{body}</table></td></tr></table></body></html>'
     body = "".join(B)
     mail = wrap(body.replace("<!--FOL-->", "".join(fol)) + foot(how))
-    pub = wrap(body.replace("<!--FOL-->", "") + foot("Science Radar is a weekly look at everything new in science and technology."))
+    pub = wrap(body.replace("<!--FOL-->", "") + foot(btn(SITE, "Visit our website: scienceradarnews.github.io", AMBER, NAVY, 18) + "<br><br>Science Radar is a weekly look at everything new in science and technology."))
     for k, p in reversed(list(enumerate(pics))):
         pub = pub.replace(f"cid:att{k}\"", "data:image/png;base64," + base64.b64encode(open(p, "rb").read()).decode() + '"')
     for n, x in (("email.html", mail), ("public.html", pub), ("email.txt", "\n".join(T)), ("images.txt", "\n".join(pics))):
