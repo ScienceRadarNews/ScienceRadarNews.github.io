@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://scienceradarnews.github.io/sitemap.xml
