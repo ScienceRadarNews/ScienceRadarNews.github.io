@@ -52,7 +52,7 @@ def subscriber(d, out):
     par = lambda t: "".join(f'<p style="margin:0 0 10px 0;">{E(x)}</p>' for x in t.split("\n") if x.strip())
     name, web = f"{nth(int(d['edition']))} edition", "scienceradarnews.github.io"
     btn = lambda u, t, bg, z=16: f'<a href="{E(u)}" style="display:inline-block;background-color:{bg};color:#0B1E3B;font-size:{z}px;font-weight:bold;text-decoration:none;padding:11px 18px;border-radius:22px;margin:6px 8px 0 0;">{E(t)}</a>'
-    big = f'<p style="text-align:center;margin:22px 0;">{btn(SITE, "Open our website", "#FFB547", 21)}<br><span style="font-size:14px;color:#5B6B82;">{web}</span></p>'
+    big = f'<p style="text-align:center;margin:22px 0;">{btn(SITE, "Open our website", "#FFB547", 21)}<br><span style="font-size:20px;font-weight:bold;color:#0B1E3B;">{web}</span></p>'
     h = [f'<div style="max-width:640px;font-family:Arial,Helvetica,sans-serif;color:#1B2A41;font-size:17px;line-height:1.5;"><img src="cid:att0" alt="Science Radar, {name}" style="display:block;width:100%;height:auto;"><p>{E(d["big_picture"])}</p>{big}']
     t, pics = [f"SCIENCE RADAR, {name}, {d['date']}", "", d["big_picture"]], [os.path.join(out, "masthead.png")]
     for s in d["top"]:
