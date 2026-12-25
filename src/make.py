@@ -110,7 +110,7 @@ def site():
     n = 0
     for p in glob.glob(tmp + "/**/*.html", recursive=True):
         t = open(p, encoding="utf-8").read()
-        for u in re.findall(r'(?:href|src)="(/[^"#]*)"', t):
+        for u in re.findall(r'(?:href|src)="(/[^"#?]*)[^"]*"', t):
             if not os.path.exists(tmp + u + ("index.html" if u.endswith("/") else "")): sys.exit(f"broken link {u} in {p}")
             n += 1
         if set(re.findall(r"[\w.]+@[\w.]+\.com", t.lower())) - {"scienceradarnews@gmail.com"}: sys.exit("another email address found in " + p)

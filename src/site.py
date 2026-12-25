@@ -1,5 +1,5 @@
 """Builds the Science Radar website. Usage: python3 site.py outfolder   (reads data/<n>.json and data/<n>.pdf)"""
-import datetime, json, os, re, shutil, sys, glob
+import datetime, hashlib, json, os, re, shutil, sys, glob
 from email.utils import format_datetime
 import cairosvg
 from radar import slug, FIELDS, SURE, art, masthead, nth, E
@@ -18,6 +18,7 @@ main{max-width:960px;margin:auto;padding:22px 18px 40px}.read{max-width:700px}h1
 .chip{display:inline-block;color:#fff;font-size:13px;font-weight:bold;padding:3px 11px;border-radius:11px}.why{background:var(--card);border-left:5px solid #FFB547;padding:14px 18px;margin:20px 0}.why p{margin:4px 0 0}.bar{display:flex;gap:4px;margin:6px 0 8px}.bar i{flex:1;height:9px;background:var(--line);border-radius:4px}.bar i.on{background:#19B9A9}
 .sub{background:#0B1E3B;color:#fff;border-radius:12px;padding:20px 22px;margin:28px 0}.sub h2{color:#fff;border:0;margin:0;padding:0}.sub p{margin:6px 0 12px}.sub label{display:block;font-size:15px;margin-bottom:6px}.sub form div{display:flex;flex-wrap:wrap;gap:10px}.sub input{flex:1 1 230px;min-width:0;font-size:17px;padding:12px 14px;border:1px solid #8FA3BF;border-radius:8px;background:#fff;color:#1B2A41}.sub button{background:#FFB547;color:#0B1E3B;font-size:17px;font-weight:bold;border:0;border-radius:24px;padding:12px 26px;cursor:pointer}.sub .fine{font-size:14px;color:#C6D3E6;margin:12px 0 0}.sub a{color:#fff}.btn{display:inline-block;background:#FFB547;color:#0B1E3B;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:24px;margin:6px 10px 6px 0}.nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:30px}footer{border-top:1px solid var(--line);max-width:960px;margin:auto;padding:20px 18px 40px}"""
 
+VER = hashlib.md5(CSS.encode()).hexdigest()[:8]      # new address when the style changes, so browsers fetch it
 
 def put(path, text):
     p = os.path.join(OUT, path); os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
@@ -36,7 +37,7 @@ def page(path, title, desc, body, img, ld, date, kind="website"):
     url = f"{SITE}/{path}"; urls.append((url, date))
     put(path + "index.html", f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{E(title)}</title>
-<meta name="description" content="{E(desc)}"><link rel="canonical" href="{url}"><link rel="stylesheet" href="/style.css"><link rel="icon" href="/img/icon.png"><link rel="alternate" type="application/rss+xml" title="Science Radar" href="/feed.xml">
+<meta name="description" content="{E(desc)}"><link rel="canonical" href="{url}"><link rel="stylesheet" href="/style.css?v={VER}"><link rel="icon" href="/img/icon.png"><link rel="alternate" type="application/rss+xml" title="Science Radar" href="/feed.xml">
 <meta property="og:site_name" content="Science Radar"><meta property="og:type" content="{kind}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}/{img}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}</script></head>
 <body><header class="top"><div><b><a href="/">Science Radar</a></b><a href="/editions/">All editions</a><a href="/fields/">By field</a><a href="/about/">About</a><a href="#subscribe">Subscribe</a></div></header>
