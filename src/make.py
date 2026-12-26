@@ -2,7 +2,7 @@
   python3 make.py proof <edition.json> <outfolder>   magazine PDF, email pictures and a proof sheet to look at (photos: photos/rNN.jpg)
   python3 make.py site                               rebuilds the website (repository root) from data/*.json, data/*.pdf and photos/, and checks it
   python3 make.py crop <picture> <photos/rNN.jpg> [x0 y0 x1]   cuts a picture to 1200 x 440; x0,x1 left and right edge, y0 top edge, in pixels"""
-import glob, json, os, re, shutil, subprocess, sys, xml.dom.minidom
+import glob, json, os, re, shutil, subprocess, sys, tempfile, xml.dom.minidom
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 R = 1200 / 440
@@ -112,6 +112,9 @@ def site():
     for p in glob.glob("data/*.json"):
         b = check(json.load(open(p, encoding="utf-8")))
         if b: sys.exit(p + ": " + "; ".join(b))
+    for p in glob.glob("data/*.json"):              # the version for the subscribers; send.py sends the newest one through Kit
+        with tempfile.TemporaryDirectory() as t:
+            subscriber(json.load(open(p, encoding="utf-8")), t); shutil.copy(t + "/kit.html", p[:-5] + ".kit.html")
     tmp = "/tmp/science_radar_site"
     subprocess.run([sys.executable, "site.py", tmp], check=True)
     n = 0
@@ -124,7 +127,7 @@ def site():
         for j in re.findall(r'ld\+json">(.*?)</script>', t, re.S): json.loads(j)
     for f in ("feed.xml", "sitemap.xml"): xml.dom.minidom.parse(f"{tmp}/{f}")
     for f in os.listdir(ROOT):
-        if f not in (".git", "src"):
+        if f not in (".git", ".github", "src"):
             q = os.path.join(ROOT, f); shutil.rmtree(q) if os.path.isdir(q) else os.remove(q)
     shutil.copytree(tmp, ROOT, dirs_exist_ok=True)
     print("website ready,", n, "links checked")

@@ -1,0 +1,28 @@
+# Sends each new edition to the subscribers through Kit. It starts when an approved edition is published,
+# and once a day as a safety net: src/send.py never sends an edition twice.
+name: Send the edition
+on:
+  push:
+    branches: [main]
+    paths: ["src/data/*.kit.html", "src/check_kit.txt"]
+  schedule:
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: send
+  cancel-in-progress: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Send or check
+        env:
+          KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && git diff --name-only HEAD~1 HEAD | grep -qx "src/check_kit.txt"; then python3 src/send.py check; else python3 src/send.py; fi
